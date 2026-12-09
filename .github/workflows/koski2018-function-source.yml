@@ -1,0 +1,33 @@
+name: Koski 2018 original functional-source replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/probe_koski2018_function_source.py'
+      - 'scripts/analyze_koski2018_function_transfer.py'
+      - 'tests/test_koski2018_function_transfer.py'
+      - '.github/workflows/koski2018-function-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  original-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install openpyxl numpy pytest
+      - run: python scripts/probe_koski2018_function_source.py --out outputs/koski2018_schema.json
+      - name: Run prespecified source analysis if present
+        run: |
+          if test -f scripts/analyze_koski2018_function_transfer.py; then
+            python -m pytest tests/test_koski2018_function_transfer.py -q
+            python scripts/analyze_koski2018_function_transfer.py --out outputs/koski2018_analysis.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: koski2018-source-receipts
+          path: outputs/koski2018*.json
+          if-no-files-found: error
