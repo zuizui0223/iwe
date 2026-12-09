@@ -20,12 +20,12 @@ def read_workbook():
 def inventory(wb):
     result = {"md5": MD5, "source": URL, "sheets": []}
     for ws in wb.worksheets:
-        first = list(ws.iter_rows(min_row=1, max_row=min(6, ws.max_row), values_only=True))
+        first = list(ws.iter_rows(min_row=1, max_row=min(1, ws.max_row), values_only=True))
         # Source metadata and column structure are sufficient for adjudicating a join.
         entry = {"name": ws.title, "rows": ws.max_row, "columns": ws.max_column,
-                 "first_rows": [list(row) for row in first]}
+                 "header": list(first[0]) if first else []}
         if "meta" in ws.title.lower():
-            entry["metadata"] = [list(row) for row in ws.iter_rows(values_only=True)]
+            entry["metadata"] = [list(row) for row in ws.iter_rows(values_only=True) if any(x is not None for x in row)]
         result["sheets"].append(entry)
     return result
 
