@@ -148,7 +148,13 @@ def saturating_transfer(wb):
     pop = np.asarray([str(r["POP"]) for r in rows])
     unique = np.unique(pop)
     if len(unique) != 5:
-        raise ValueError("expected five greenhouse source populations")
+        # Do not manufacture equivalence between author labels. Keep this
+        # separate from the valid 23-population survey transfer diagnostic.
+        return {"status": "blocked_source_population_labels",
+                "n_flowers": len(y), "expected_source_populations": 5,
+                "n_distinct_raw_labels": int(len(unique)),
+                "source_label_counts": {str(g): int((pop==g).sum()) for g in unique},
+                "reason": "Raw POP labels do not reconcile to reported five populations; no cross-population saturation score."}
     lp = np.full(len(y), np.nan)
     pp = lp.copy()
     folds = []
