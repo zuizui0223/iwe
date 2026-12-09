@@ -32,3 +32,13 @@ def test_spatial_bands_are_outcome_blind():
 def test_bad_source_weights_fail():
     with pytest.raises(ValueError,match="population-specific"):
         m.constant_columns(np.array([[1.,2],[1.,3]]))
+
+def test_whitespace_only_label_correction():
+    raw=["AL2012"]*25+["ALBG"]*13+["IA10"]*32+["IA10 "]*2+["MO115"]*32+["PA27"]*5
+    normalized=m.normalize_hand_population_labels(raw)
+    assert len(normalized)==109
+    assert len(set(normalized))==5
+    assert sum(normalized=="IA10")==34
+    raw[-1]="PA28"
+    with pytest.raises(ValueError,match="labels/counts changed"):
+        m.normalize_hand_population_labels(raw)

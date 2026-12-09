@@ -137,6 +137,20 @@ def bands(z):
     return g
 
 
+def normalize_hand_population_labels(raw):
+    expected = {"AL2012":25, "ALBG":13, "IA10":32, "IA10 ":2,
+                "MO115":32, "PA27":5}
+    raw = np.asarray(raw, dtype=str)
+    counts = {str(g): int((raw==g).sum()) for g in np.unique(raw)}
+    if counts != expected:
+        raise ValueError("hand-pollen source labels/counts changed")
+    # Identical site code after removing formatting-only leading/trailing spaces.
+    out = np.asarray([g.strip() for g in raw])
+    if len(np.unique(out)) != 5:
+        raise ValueError("whitespace normalization did not restore five groups")
+    return out
+
+
 def saturating_transfer(wb):
     rows = records(wb, "Grains To Seeds ")
     if len(rows) != 109 or any(r["POP"] is None for r in rows):
@@ -145,16 +159,13 @@ def saturating_transfer(wb):
     if np.any(a < 0):
         raise ValueError("negative grain/seed count")
     x,y = a.T
-    pop = np.asarray([str(r["POP"]) for r in rows])
+    raw_pop = np.asarray([str(r["POP"]) for r in rows])
+    raw_counts = {str(g): int((raw_pop==g).sum()) for g in np.unique(raw_pop)}
+    # Source-run 48311045182 resolved the discrepancy to two trailing spaces
+    # in the sense of two rows with a single trailing space, not a new site.
+    # Explicit exact label/count check: no merging of differently named sites.
+    pop = normalize_hand_population_labels(raw_pop)
     unique = np.unique(pop)
-    if len(unique) != 5:
-        # Do not manufacture equivalence between author labels. Keep this
-        # separate from the valid 23-population survey transfer diagnostic.
-        return {"status": "blocked_source_population_labels",
-                "n_flowers": len(y), "expected_source_populations": 5,
-                "n_distinct_raw_labels": int(len(unique)),
-                "source_label_counts": {str(g): int((pop==g).sum()) for g in unique},
-                "reason": "Raw POP labels do not reconcile to reported five populations; no cross-population saturation score."}
     lp = np.full(len(y), np.nan)
     pp = lp.copy()
     folds = []
@@ -182,6 +193,7 @@ def saturating_transfer(wb):
                       "plateau_rmse": float(np.sqrt(np.mean((pp[test]-y[test])**2)))})
     l,p = (lp-y)**2,(pp-y)**2
     return {"n_flowers": len(y),"n_source_populations": len(unique),
+            "raw_label_counts":raw_counts, "label_normalization":"strip whitespace only; IA10 and IA10<space> grouped",
             "linear_equal_pop_rmse": float(np.sqrt(np.mean([l[pop==g].mean() for g in unique]))),
             "plateau_equal_pop_rmse": float(np.sqrt(np.mean([p[pop==g].mean() for g in unique]))),
             "linear_pooled_rmse": float(np.sqrt(l.mean())),
@@ -244,5 +256,11 @@ if __name__ == "__main__":
     args.out.write_text(json.dumps(result,indent=2,allow_nan=False)+"\n")
     for split,z in result["population_transfer"]["primary"].items():
         print("RESULT",split,json.dumps(z))
+    for config, splits in result["population_transfer"].items():
+        if config == "primary":
+            continue
+        print("SENSITIVITY",config,json.dumps({split:{
+            "models":{k:v["rmse"] for k,v in z["models"].items()},
+            "contrasts":z["contrasts"]} for split,z in splits.items()}))
     print("HAND",json.dumps(result["hand_pollen_transfer"]))
     print("ASSAY",json.dumps({k:result[k] for k in ("seed_assay_counts","seed_assay_raw_means","fixed_female_fraction","fixed_pollen_per_visit","fixed_removal_per_visit")}))
