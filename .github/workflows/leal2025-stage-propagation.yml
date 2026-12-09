@@ -1,0 +1,26 @@
+name: Leal 2025 stage propagation source replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/analyze_leal2025_stage_propagation.py'
+      - 'tests/test_leal2025_stage_propagation.py'
+      - '.github/workflows/leal2025-stage-propagation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-stage-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pytest
+      - run: python -m pytest tests/test_leal2025_stage_propagation.py -q
+      - run: python scripts/analyze_leal2025_stage_propagation.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leal2025-stage-propagation
+          path: outputs/leal2025_stage_propagation.json
+          if-no-files-found: error
