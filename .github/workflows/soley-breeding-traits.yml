@@ -1,0 +1,32 @@
+name: Soley independent breeding-trait source inventory
+on:
+  pull_request:
+    paths:
+      - 'scripts/probe_soley_breeding_traits.py'
+      - 'scripts/analyze_soley_breeding_traits.py'
+      - 'tests/test_soley_breeding_traits.py'
+      - '.github/workflows/soley-breeding-traits.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install openpyxl pytest
+      - run: python -m pytest tests/test_soley_breeding_traits.py -q
+      - run: python scripts/probe_soley_breeding_traits.py --out outputs/soley_breeding_traits.json
+      - name: Analyze verified trait overlap when implemented
+        run: |
+          if test -f scripts/analyze_soley_breeding_traits.py; then
+            python scripts/analyze_soley_breeding_traits.py --inventory outputs/soley_breeding_traits.json --out outputs/soley_trait_analysis.json
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soley-breeding-trait-receipt
+          path: outputs/soley*.json
+          if-no-files-found: error
