@@ -1,0 +1,26 @@
+name: Leal four-stage primary source replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit_leal_four_stage_sources.py'
+      - 'tests/test_leal_four_stage_sources.py'
+      - '.github/workflows/leal-four-stage-primary-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pytest
+      - run: python -m pytest tests/test_leal_four_stage_sources.py -q
+      - run: python scripts/audit_leal_four_stage_sources.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leal-four-stage-source-audit
+          path: outputs/leal_four_stage_source_audit.json
+          if-no-files-found: error
