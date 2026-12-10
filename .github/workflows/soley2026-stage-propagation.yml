@@ -1,0 +1,26 @@
+name: Soley 2026 paired seed and germinant source replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/analyze_soley2026_stage_propagation.py'
+      - 'tests/test_soley2026_stage_propagation.py'
+      - '.github/workflows/soley2026-stage-propagation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pytest
+      - run: python -m pytest tests/test_soley2026_stage_propagation.py -q
+      - run: python scripts/analyze_soley2026_stage_propagation.py --out outputs/soley2026_stage_propagation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soley2026-stage-propagation-receipt
+          path: outputs/soley2026_stage_propagation.json
+          if-no-files-found: error
