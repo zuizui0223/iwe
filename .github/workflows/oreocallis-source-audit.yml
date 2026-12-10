@@ -1,0 +1,26 @@
+name: Oreocallis source and substitution audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/analyze_oreocallis_substitution.py'
+      - 'tests/test_oreocallis_substitution.py'
+      - '.github/workflows/oreocallis-source-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pytest
+      - run: python -m pytest tests/test_oreocallis_substitution.py -q
+      - run: python scripts/analyze_oreocallis_substitution.py --out outputs/oreocallis_source_receipt.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oreocallis-source-receipt
+          path: outputs/oreocallis_source_receipt.json
+          if-no-files-found: error
