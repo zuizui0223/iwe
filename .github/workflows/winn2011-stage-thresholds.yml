@@ -1,0 +1,27 @@
+name: Winn 2011 stage threshold replay
+on:
+  pull_request:
+    paths:
+      - 'data/source_reconstructions/winn2011_table2_stage_ratios.csv'
+      - 'scripts/analyze_winn2011_stage_thresholds.py'
+      - 'tests/test_winn2011_stage_thresholds.py'
+      - '.github/workflows/winn2011-stage-thresholds.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-table-replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pytest
+      - run: python -m pytest tests/test_winn2011_stage_thresholds.py -q
+      - run: python scripts/analyze_winn2011_stage_thresholds.py --out outputs/winn2011_stage_thresholds.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winn-stage-threshold-receipt
+          path: outputs/winn2011_stage_thresholds.json
+          if-no-files-found: error
