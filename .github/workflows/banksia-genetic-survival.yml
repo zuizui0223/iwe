@@ -1,0 +1,26 @@
+name: Banksia within-family genetic survival replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/analyze_banksia_genetic_survival.py'
+      - 'tests/test_banksia_genetic_survival.py'
+      - '.github/workflows/banksia-genetic-survival.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy openpyxl pytest
+      - run: python -m pytest tests/test_banksia_genetic_survival.py -q
+      - run: python scripts/analyze_banksia_genetic_survival.py --out outputs/banksia_genetic_survival.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: banksia-genetic-survival
+          path: outputs/banksia_genetic_survival.json
+          if-no-files-found: error
