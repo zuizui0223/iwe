@@ -1,0 +1,27 @@
+name: Seed number and mass source replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/analyze_seed_number_mass_discordance.py'
+      - 'tests/test_seed_number_mass_discordance.py'
+      - 'data/source_reconstructions/abbate2025_number_mass_reported_means.csv'
+      - '.github/workflows/seed-number-mass.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pytest
+      - run: python -m pytest tests/test_seed_number_mass_discordance.py -q
+      - run: python scripts/analyze_seed_number_mass_discordance.py --out outputs/seed_number_mass.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seed-number-mass-receipt
+          path: outputs/seed_number_mass.json
+          if-no-files-found: error
