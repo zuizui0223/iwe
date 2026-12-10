@@ -1,0 +1,9 @@
+species,open_seed_count,bag_seed_count,open_mean_mass,bag_mean_mass,open_over_bag_count_ci_low,open_over_bag_count_ci_high,count_p,mass_p
+Bidens laevis,71.2,17.8,0.000778,0.000183,2.53,6.32,<0.001,<0.0001
+Desmanthus illinoensis,57.9,8.55,0.00539,0.00677,4.7,9.73,<0.001,0.0071
+Echinacea purpurea,172,106,0.00386,0.00211,1.12,2.35,0.009,<0.0001
+Eryngium yuccifolium,59.1,45.5,0.00382,0.00218,0.81,2.05,0.41,0.0005
+Gaillardia pulchella,77.7,71.7,0.00148,0.000959,0.91,1.29,0.37,0.0006
+Monarda punctata,49.4,11.7,0.000185,0.000207,2.38,7.48,<0.0001,0.625
+Verbesina alternifolia,25.2,21,0.00144,0.000526,0.97,1.49,0.059,0.0005
+Verbesina virginica,12.42,7.52,0.00147,0.000749,1.2,2.27,0.002,0.017
