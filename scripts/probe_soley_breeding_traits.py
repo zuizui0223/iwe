@@ -57,15 +57,24 @@ def inspect(raw,name):
     if name.lower().endswith(".xlsx"):
         wb=load_workbook(io.BytesIO(raw),data_only=True,read_only=True)
         return [{"sheet":s.title,**scan(s.values)} for s in wb.worksheets]
-    if name.lower().endswith((".csv",".tsv",".txt")):
-        content=raw.decode("utf-8-sig",errors="strict")
+    if name.lower().endswith((".csv",".tsv",".txt")) or name in ("S5_pc_popn","S6_pc_taxa"):
+        try:
+            content=raw.decode("utf-8-sig",errors="strict")
+            encoding="utf-8-sig"
+        except UnicodeDecodeError:
+            # The official checksum was checked before decode; the 2021
+            # author table contains legacy Western European text.
+            content=raw.decode("cp1252",errors="strict")
+            encoding="cp1252"
+        if "\x00" in content:
+            raise ValueError("binary file is not a text table")
         if content.lstrip().startswith("<"):
             raise ValueError("HTML instead of data")
         try:
             delim=csv.Sniffer().sniff(content[:12000],delimiters=",;\t").delimiter
         except csv.Error:
             delim="\t" if "\t" in content else ","
-        return [{"sheet":name,**scan(csv.reader(io.StringIO(content),delimiter=delim))}]
+        return [{"sheet":name,"encoding":encoding,**scan(csv.reader(io.StringIO(content),delimiter=delim))}]
     return []
 
 def ferrer():
@@ -98,12 +107,17 @@ def rodger():
     for f in meta.get("files",[]):
         name=f["name"]
         rec={"name":name,"size":f.get("size"),"md5":f.get("computed_md5") or f.get("supplied_md5")}
-        if name.lower().endswith((".csv",".tsv",".xlsx")) and int(f.get("size",0))<=20_000_000:
+        if (name.lower().endswith((".csv",".tsv",".xlsx")) or name in ("S5_pc_popn","S6_pc_taxa","S1_README.md")) and int(f.get("size",0))<=20_000_000:
             try:
                 raw=fetch(f["downloadUrl"] if "downloadUrl" in f else f["download_url"])
                 if not rec["md5"] or hashlib.md5(raw).hexdigest()!=rec["md5"]:
                     raise ValueError("MD5 mismatch or missing")
-                rec.update({"status":"verified","tables":inspect(raw,name)})
+                if name=="S1_README.md":
+                    rec.update({"status":"verified","readme":raw.decode("utf-8-sig",errors="replace")[:12000]})
+                elif name=="S4_pc_metadata.csv":
+                    rec.update({"status":"verified","metadata":raw.decode("utf-8-sig",errors="strict")})
+                else:
+                    rec.update({"status":"verified","tables":inspect(raw,name)})
             except Exception as e:
                 rec.update({"status":"blocked","detail":str(e)[:300]})
         files.append(rec)
