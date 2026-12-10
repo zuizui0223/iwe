@@ -39,3 +39,16 @@ def test_score_conditional_outcross_and_mother_weights():
     z=m.loss(y,p)
     assert z["equal_mother"]==pytest.approx(-np.log(.8*.2)/2)
     assert z["offspring_weighted"]==pytest.approx(-(3*np.log(.8)+np.log(.2))/4)
+
+def test_reversing_path_transposes_contacts_and_preserves_undirected():
+    paths=[[0,1,1,2,0],[1,0,2]]
+    forward,expected=m.paths_matrices(paths,3,2)
+    reverse,reverse_expected=m.paths_matrices([list(reversed(p)) for p in paths],3,2)
+    assert np.array_equal(forward.T,reverse)
+    assert np.allclose(expected,reverse_expected)
+    assert np.array_equal(forward+forward.T,reverse+reverse.T)
+
+def test_direction_models_smooth_and_use_same_rows():
+    models,_=m.predictors([[0,1,2]],[1,1,1],[1,1,1])
+    assert not np.allclose(models["ordered:1:0.5"],models["reversed:1:0.5"])
+    assert np.allclose(models["undirected:1:0.5"].sum(1),1)

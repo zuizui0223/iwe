@@ -65,7 +65,8 @@ def predictors(paths,visits,flowers):
     for k in KS:
         real,expected=paths_matrices(paths,n,k)
         matrices[k]=(real,expected)
-        for kind,x in (("ordered",real),("random_order_expected",expected)):
+        for kind,x in (("ordered",real),("random_order_expected",expected),
+                       ("reversed",real.T),("undirected",(real+real.T)/2)):
             p=normalize_outcross(x,base)
             for alpha in ALPHAS:
                 models[f"{kind}:{k}:{alpha}"]=(1-alpha)*base+alpha*p
@@ -128,42 +129,57 @@ def session_networks(ind,pat,obs):
         result[s]=d
     return result,audit
 
-def score_summary(sessions,weight="equal_mother"):
-    """Leave one entire session out. Select each family of models on *other*
-    sessions only; alpha=0 donor-only comparator is in both families."""
+def score_summary(sessions,weight="equal_mother",held="session"):
+    """Hold out an entire session, or all sessions of its printed prefix.
+    Select each model family on training sessions only; alpha=0 is permitted.
+    Prefix holdout is an exploratory grouped sensitivity, not proof of distinct
+    experimental sites or independent external validation.
+    """
     keys=sorted(sessions)
     def select(train,kind):
         candidates=["donor_visits"]+[f"{kind}:{k}:{a}" for k in KS for a in ALPHAS]
         return min(candidates,key=lambda c:mean(sessions[s]["scores"][c][weight] for s in train))
+    if held not in ("session","prefix"):
+        raise ValueError("unknown holdout")
     out=[]
     for s in keys:
-        train=[k for k in keys if k!=s]
+        train=[k for k in keys if (k!=s if held=="session" else k.split(".")[0]!=s.split(".")[0])]
+        if not train:
+            raise ValueError("empty training panel")
         sc=sessions[s]["scores"]
         o=select(train,"ordered");e=select(train,"random_order_expected")
+        rev=select(train,"reversed");u=select(train,"undirected")
         row={"session":s,"dose":sessions[s]["dose"],"outcross":sessions[s]["outcross"],
-             "selected_ordered":o,"selected_expected":e,
+             "selected_ordered":o,"selected_expected":e,"selected_reversed":rev,"selected_undirected":u,
              "uniform":sc["uniform"][weight],"donor_visits":sc["donor_visits"][weight],
              "donor_flowers":sc["donor_flowers"][weight],
              "ordered_cv":sc[o][weight],"expected_cv":sc[e][weight],
+             "reversed_cv":sc[rev][weight],"undirected_cv":sc[u][weight],
              "ordered_fixed10_half":sc["ordered:10:0.5"][weight],
-             "expected_fixed10_half":sc["random_order_expected:10:0.5"][weight]}
+             "expected_fixed10_half":sc["random_order_expected:10:0.5"][weight],
+             "reversed_fixed10_half":sc["reversed:10:0.5"][weight],
+             "undirected_fixed10_half":sc["undirected:10:0.5"][weight]}
         out.append(row)
-    metrics=("uniform","donor_visits","donor_flowers","ordered_cv","expected_cv","ordered_fixed10_half","expected_fixed10_half")
+    metrics=("uniform","donor_visits","donor_flowers","ordered_cv","expected_cv","reversed_cv","undirected_cv",
+             "ordered_fixed10_half","expected_fixed10_half","reversed_fixed10_half","undirected_fixed10_half")
     avg={k:mean(r[k] for r in out) for k in metrics}
     contrasts={}
     rng=np.random.default_rng(20261211)
     for a,b in (("donor_visits","ordered_cv"),("expected_cv","ordered_cv"),
                 ("donor_visits","expected_cv"),("expected_fixed10_half","ordered_fixed10_half"),
-                ("donor_visits","ordered_fixed10_half")):
+                ("donor_visits","ordered_fixed10_half"),("reversed_cv","ordered_cv"),("undirected_cv","ordered_cv"),
+                ("reversed_fixed10_half","ordered_fixed10_half"),("undirected_fixed10_half","ordered_fixed10_half")):
         x=np.array([r[a]-r[b] for r in out])
         boot=x[rng.integers(0,len(x),(20000,len(x)))].mean(1)
         contrasts[f"{a}_minus_{b}"]={"mean_nats":float(x.mean()),
             "sessions_improved":int((x>0).sum()),"n_sessions":len(x),
             "descriptive_session_bootstrap":np.quantile(boot,[.025,.975]).tolist(),
             "scope":"conditional on fitted CV choices; overlapping training folds; not an external-test confidence interval"}
-    return {"weight":weight,"means":avg,"contrasts":contrasts,
+    return {"weight":weight,"holdout":held,"means":avg,"contrasts":contrasts,
             "selected_model_counts":{"ordered":dict(Counter(r["selected_ordered"] for r in out)),
-                                     "expected":dict(Counter(r["selected_expected"] for r in out))},"folds":out}
+                                     "expected":dict(Counter(r["selected_expected"] for r in out)),
+                                     "reversed":dict(Counter(r["selected_reversed"] for r in out)),
+                                     "undirected":dict(Counter(r["selected_undirected"] for r in out))},"folds":out}
 
 def dose_diversity(sessions):
     metrics=("all_fathers_distinct_pair","outcross_fathers_distinct_pair","all_fathers_rare4",
@@ -213,6 +229,7 @@ def run(root=None):
             "network_coverage":coverage,"paternity_diversity":dose_diversity(sessions),
             "prediction_equal_mother":score_summary(eligible,"equal_mother"),
             "prediction_offspring_weighted":score_summary(eligible,"offspring_weighted"),
+            "prediction_prefix_holdout":score_summary(eligible,"equal_mother",held="prefix"),
             "sessions":sessions,"new_strict_h1_effects":0,
             "limits":["conditional on assigned germinated outcrossed offspring, not true fertilization or all seeds",
                "rarefaction compares eligible mothers only, sample-size correction does not cure selection into enough assigned offspring",
