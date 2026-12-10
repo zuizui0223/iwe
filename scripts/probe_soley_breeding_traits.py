@@ -8,8 +8,6 @@ import csv
 import hashlib
 import io
 import json
-import re
-import zipfile
 from pathlib import Path
 from urllib.request import Request,urlopen
 from urllib.parse import urlparse
@@ -41,6 +39,7 @@ def scan(table):
     """Extract target-name matches and headers, retaining source row grain."""
     hits=[]
     rows=[]
+    i=0
     for i,r in enumerate(table,1):
         r=[v if v is None or isinstance(v,(str,int,float,bool)) else str(v) for v in r]
         if i<=6 and any(v is not None for v in r):
@@ -50,14 +49,14 @@ def scan(table):
                                    if r[j] is not None and r[j+1] is not None}]
         if names:
             hits.append({"row":i,"species":names,"values":r[:65]})
-    return {"headers":rows,"matched_rows":len(hits),"matches":hits[:80],
+    return {"headers":rows,"rows_including_header":i,"matched_rows":len(hits),"matches":hits[:80],
             "matches_truncated":len(hits)>80}
 
 def inspect(raw,name):
     if name.lower().endswith(".xlsx"):
         wb=load_workbook(io.BytesIO(raw),data_only=True,read_only=True)
         return [{"sheet":s.title,**scan(s.values)} for s in wb.worksheets]
-    if name.lower().endswith((".csv",".tsv",".txt")) or name in ("S5_pc_popn","S6_pc_taxa"):
+    if name.lower().endswith((".csv",".tsv",".txt")):
         try:
             content=raw.decode("utf-8-sig",errors="strict")
             encoding="utf-8-sig"
@@ -78,6 +77,7 @@ def inspect(raw,name):
     return []
 
 def ferrer():
+    last="no verified article version"
     for v in (1,2,3):
         try:
             meta=json.loads(fetch(f"{S3}/metadata/PMC11805948.{v}.json",200000))
@@ -101,15 +101,17 @@ def ferrer():
 
 def rodger():
     meta=json.loads(fetch("https://api.figshare.com/v2/articles/14607882",1000000))
-    if not str(meta.get("doi","")).lower().startswith(RODGER):
+    if str(meta.get("doi","")).lower()!=RODGER+".v1":
         raise ValueError("Figshare DOI mismatch")
     files=[]
     for f in meta.get("files",[]):
         name=f["name"]
         rec={"name":name,"size":f.get("size"),"md5":f.get("computed_md5") or f.get("supplied_md5")}
-        if (name.lower().endswith((".csv",".tsv",".xlsx")) or name in ("S5_pc_popn","S6_pc_taxa","S1_README.md")) and int(f.get("size",0))<=20_000_000:
+        if (name.lower().endswith((".csv",".tsv",".xlsx")) or name=="S1_README.md") and int(f.get("size",0))<=20_000_000:
             try:
                 raw=fetch(f["downloadUrl"] if "downloadUrl" in f else f["download_url"])
+                if name=="S3_pc_publish.csv" and rec["md5"]!="2e16349bb80d7337fed63096424d6392":
+                    raise ValueError("Rodger source manifest checksum changed")
                 if not rec["md5"] or hashlib.md5(raw).hexdigest()!=rec["md5"]:
                     raise ValueError("MD5 mismatch or missing")
                 if name=="S1_README.md":
