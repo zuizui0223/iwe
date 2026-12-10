@@ -63,7 +63,7 @@ def read_emergence(raw):
     return groups
 
 
-def read_later(raw):
+def read_later(raw, normalize_duplicate_label=False):
     ws=load_workbook(io.BytesIO(raw),data_only=True,read_only=True)["Data used in analyses"]
     it=iter(ws.values)
     header=list(next(it))
@@ -78,6 +78,9 @@ def read_later(raw):
         if r["sample"] in MISSING:
             continue
         t=r["treatment"]
+        if t == "Mammals only only" and normalize_duplicate_label:
+            skipped["normalized_exact_duplicate_word_label"]+=1
+            t="Mammals only"
         if t not in ARMS:
             skipped[str(t)]+=1
             continue
@@ -99,7 +102,7 @@ def read_later(raw):
             hi=float(hi)
         else:
             raise ValueError(("invalid heterozygosity",hi))
-        selected.append({"mother":p,"treatment":t,"alive":alive,"Hi":hi})
+        selected.append({"mother":p,"treatment":t,"alive":alive,"Hi":hi,"source_label":r["treatment"]})
     return selected,dict(skipped)
 
 
@@ -193,7 +196,22 @@ def main():
     p.add_argument("--out",type=Path,required=True)
     a=p.parse_args()
     em=read_emergence(pinned(list(FILES)[0],a.source_dir))
-    later,skip=read_later(pinned(list(FILES)[1],a.source_dir))
+    workbook=pinned(list(FILES)[1],a.source_dir)
+    later,skip=read_later(workbook)
+    normalized,nskip=read_later(workbook,normalize_duplicate_label=True)
+    ng,na,nextra,nexcess=aggregate(em,normalized)
+    npairs=paired(ng)
+    typo=[r for r in normalized if r["source_label"]=="Mammals only only"]
+    assert skip.get("Mammals only only")==7 and len(typo)==7
+    assert all(r["treatment"]=="Mammals only" for r in typo)
+    normalization={"scope":"exact duplicate-word label normalized in sensitivity only; raw CSV and all other labels unchanged",
+                   "normalized_label_count":len(typo),
+                   "normalized_label_known_status":sum(r["alive"] is not None for r in typo),
+                   "normalized_label_alive":sum(r["alive"]==1 for r in typo),
+                   "later_rows":len(normalized),"known_field_status":sum(r["alive"] is not None for r in normalized),
+                   "extra_mother_treatment_groups":len(nextra),"excess_group_counts":len(nexcess),
+                   "arm":na,"paired_mothers":npairs}
+
     g,arm,extra,excess=aggregate(em,later)
     # Independent CSV calculation was performed before this replay.
     assert sum(v["n_sown"] for v in arm.values())==427
@@ -208,7 +226,7 @@ def main():
              "later_rows":len(later),"known_field_status":sum(r["alive"] is not None for r in later),
              "later_groups_not_in_emergence":[list(k) for k in extra],
              "later_rows_exceed_sown_groups":[list(k) for k in excess],
-             "arm":arm,"paired_mothers":ps},
+             "arm":arm,"paired_mothers":ps,"duplicate_label_sensitivity":normalization},
              "menziesii":menziesii(),
              "claim":"One source programme with count discrepancies and missing survival outcomes; no same-seed join, causal mediation, lifetime fitness, independent cross-study meta, or H1 promotion."}
     a.out.parent.mkdir(parents=True,exist_ok=True)
