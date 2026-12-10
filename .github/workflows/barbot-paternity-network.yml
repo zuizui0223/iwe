@@ -1,0 +1,26 @@
+name: Barbot paternity network order replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/analyze_barbot_paternity_network.py'
+      - 'tests/test_barbot_paternity_network.py'
+      - '.github/workflows/barbot-paternity-network.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy pytest
+      - run: python -m pytest tests/test_barbot_paternity_network.py -q
+      - run: python scripts/analyze_barbot_paternity_network.py --out outputs/barbot_paternity_network.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: barbot-paternity-network-receipt
+          path: outputs/barbot_paternity_network.json
+          if-no-files-found: error
