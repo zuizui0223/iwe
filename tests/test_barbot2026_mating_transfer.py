@@ -38,3 +38,10 @@ def test_mimulus_equal_weight_not_full_seed_share():
     a=m.mimic_summary()
     assert a["mean_last_minus_first"]==pytest.approx(.57)
     assert a["equal_flower_seed_weighting_examples"]["four"]==pytest.approx(.495)
+
+def test_paired_prefix_blocks_do_not_impute_missing_high():
+    r=[{"session":p+"."+str(d),"dose":d,"assigned_self_fraction":v,"equal_mother_self_fraction":v}
+       for p,d,v in [("1",1,.2),("1",4,.3),("3",1,.8),("3",4,.2),("4",1,.4),("4",1,.6)]]
+    a=m.block_sensitivity(r)
+    assert len(a["paired_prefix_blocks"])==2
+    assert a["equal_block_assigned_fraction_difference"]==pytest.approx(.25)

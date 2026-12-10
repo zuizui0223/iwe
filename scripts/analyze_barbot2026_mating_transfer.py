@@ -189,6 +189,28 @@ def within(rows,features,draws=20000):
             "interval":np.quantile(boot,[.025,.975],axis=0).T.tolist(),
             "estimable_draws":len(boot),"leave_one_session_range":np.stack([np.min(loo,0),np.max(loo,0)],axis=1).tolist() if loo else None}
 
+
+def block_sensitivity(sessions):
+    """Outcome-aware restriction using the printed session-prefix blocks.
+    No randomization test or population-level block CI with only two blocks.
+    """
+    blocks=group(sessions,lambda r:r["session"].split(".")[0])
+    def contrast(a,b,key):
+        return mean(r[key] for r in a)-mean(r[key] for r in b)
+    paired=[]
+    for block,r in sorted(blocks.items()):
+        a=[x for x in r if x["dose"]==1];b=[x for x in r if x["dose"]==4]
+        if a and b:
+            paired.append({"block_prefix":block,"n_low":len(a),"n_high":len(b),
+                "assigned_fraction_difference":contrast(a,b,"assigned_self_fraction"),
+                "equal_mother_fraction_difference":contrast(a,b,"equal_mother_self_fraction")})
+    a=[x for x in sessions if x["dose"]==1];b=[x for x in sessions if x["dose"]==4]
+    loo=[contrast([x for x in a if x is not v],[x for x in b if x is not v],"assigned_self_fraction") for v in a+b]
+    return {"paired_prefix_blocks":paired,
+            "equal_block_assigned_fraction_difference":mean(r["assigned_fraction_difference"] for r in paired) if paired else None,
+            "leave_one_session_range":[min(loo),max(loo)],
+            "scope":"Two shared session-prefix blocks; sensitivity to treatment imbalance, not an independently replicated abundance effect or a block-level interval."}
+
 def mimic_summary():
     # Karron et al. 2009, primary published means, not individual raw data.
     s=[.21,.42,.57,.78]
@@ -206,6 +228,7 @@ def run(root=None,draws=20000):
             "n_assigned":sum(x["n"] for x in rows),"n_self_assigned":sum(x["self"] for x in rows),
             "audit":audit,"session_summaries":sess,"dose_equal_session_means":dose_summary(sess),
             "dose_low_minus_high":dose_boot(sess,draws),
+            "block_sensitivity":block_sensitivity(sess),
             "within_session":{"all_quantity":within(rows,["flowers","visits"],draws),
                               "repeat_common_quantity":within(base,["flowers","visits"],draws),
                               "repeat_common_plus_repeat":within(base,["flowers","visits","repeat_share"],draws),

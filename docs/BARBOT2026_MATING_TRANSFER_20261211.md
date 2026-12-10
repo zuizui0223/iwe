@@ -9,3 +9,20 @@ Use equal experimental-session means and session-resampling intervals for low mi
 Independent published evidence: Karron et al. 2009, [Annals of Botany](https://pmc.ncbi.nlm.nih.gov/articles/PMC2701766/), 30 floral displays in six foraging bouts, 25 paternity-assigned offspring per fruit, initial to fourth probe selfing means .21/.42/.57/.78. Under equal weighting of the sampled flowers, four probes average .495 versus .21 for the first probe; this is a calculation on published means, not actual whole-plant selfing under manipulated visitation abundance. It illustrates why number of flowers probed per plant can matter in addition to total visits. No independent effect pooling with Brassica or prior Banksia.
 
 No strict H1 effect added. Source replay outputs all gate decisions, session summaries and association sensitivities; results not promoted before source execution.
+
+
+## Actual source replay and block sensitivity (2026-12-11)
+
+[Run 48659497967](https://github.com/zuizui0223/iwe/actions/runs/48659497967) passed six tests and the complete source analysis, receipt artifact 16462606486. All five official source files match their Zenodo MD5. Original source roster: 160 plants/16 populations, 133 mothers with assigned offspring, 1,099 assigned germinated offspring of which 358 assigned to the mother as father. Observations: 3,595 records, 3,276 in the exact 16-session roster; sessions 5.FA1 and 5.MO1 excluded. Raw visit counts, paternity counts and self counts agree with the individual summary. The one-observer-per-bee gate holds 13/16 sessions; three high-dose sessions have three rather than four observer streams. This could reflect inactivity or incomplete recording, not proof of an error. Do not assign missing streams or infer the high-dose movement contrast from a single eligible session.
+
+| Bee count | Sessions | Visits/plant, equal-session mean | Mean assigned-self fraction | Equal-mother fraction averaged over sessions |
+|---:|---:|---:|---:|---:|
+| 1 | 6 | 11.217 | .41827 | .42258 |
+| 2 | 6 | 17.633 | .41510 | .41121 |
+| 4 | 4 | 38.625 | .19739 | .19637 |
+
+Low minus high assigned-self fraction difference +.22088, descriptive independent-session bootstrap interval [.04044,.41386]. Raw assigned counts 140/365, 154/408 and 64/326. The original authors did not detect a significant treatment effect on selfing; this reanalysis is not the same estimand or their test. Prefix-block 1 low minus high = -.06215; prefix-block 3 = +.51908; prefix 4 has no high treatment. Equal weight over the two shared blocks +.22846; omitting one of the ten low/high sessions gives [.15104,.28008]. The two shared blocks have opposite signs; no design-exact inference, equivalence or independent block replication. Do not describe the exploratory interval as overturning the authors' result.
+
+Among 133 assigned-progeny mothers, the within-session log1p(visit count) slope adjusted for log1p(flower count) is -.13049, bootstrap [-.18686,-.07822]. Restricting to 124 mothers with a measured repeated-flower fraction yields -.06397 [-.17484,.06212]. In the 98-mother, 13-session movement-complete panel, quantity-only slope -.09455 [-.22871,.04463]; adding incoming same-plant share gives slope -.18055 [-.81827,.88363] for that share. Repeat-share and joint-model coefficients are likewise unresolved. No evidence here that these movement proxies explain the abundance contrast beyond quantity and floral display, and no robust claim that more within-plant movement increases selfing in this dataset. Observed exposure is not assigned within session, and offspring fraction is conditional on germination/paternity assignment.
+
+Separate Karron experiment supports within-display probe order, not a universal abundance mechanism. Both results retained as complementary, not pooled, and no strict H1 admission.
