@@ -7,3 +7,26 @@ Ashton et al. 2025, [Annals of Botany](https://doi.org/10.1093/aob/mcaf168), a s
 Van Etten et al. 2015 [Sophora microphylla](https://doi.org/10.1093/aob/mcv118) provides an independent natural-population boundary: high seed selfing and strong inbreeding depression, but the original paper explicitly did not support a negative relationship of visitation and selfing. Thus pollinator scarcity must not be assumed to increase selfing in every system.
 
 Run python scripts/analyze_banksia_genetic_survival.py --out outputs/banksia_genetic_survival.json. No genetic mediation or new strict H1 effect.
+
+
+## Completed original-data results
+
+[Source workflow 48648666232](https://github.com/zuizui0223/iwe/actions/runs/48648666232) succeeded, including four unit tests; [receipt artifact 16454614743](https://github.com/zuizui0223/iwe/actions/runs/48648666232/artifacts/16454614743). Original workbook identity and Hi = number of heterozygous loci/8 were checked. Strict view: 265 experimental rows, 220 known field statuses. Exact duplicate-word normalization sensitivity: 272 rows, 227 known statuses; 23 missing H and 23 missing nonmaternal counts (not necessarily the same rows). The result is conditional on observed statuses and measured markers, not all sown seeds.
+
+| Normalized-label sensitivity, 15-month survival | Seedlings | Mothers | Within-group slope per extra locus | Maternal bootstrap percentile interval |
+|---|---:|---:|---:|---:|
+| H, mother strata only | 205 | 22 | +.04497 | [.00002,.09177] |
+| H, mother × treatment strata | 205 | 22 | +.03666 | [-.01189,.08832] |
+| Nonmaternal count, mother × treatment | 206 | 23 | +.02187 | [-.04228,.09424] |
+| H, both markers available | 190 | 22 | +.03027 | [-.02016,.07989] |
+| Nonmaternal, both markers available | 190 | 22 | +.02718 | [-.02946,.09306] |
+| H, joint marker model | 190 | 22 | +.02727 | [-.02248,.07405] |
+| Nonmaternal, joint marker model | 190 | 22 | +.01975 | [-.03234,.08040] |
+| H, joint markers plus pre-field log leaf area | 188 | 22 | +.02899 | [-.01930,.07367] |
+| Nonmaternal, same model | 188 | 22 | +.02119 | [-.03422,.08227] |
+
+The strict-label within mother×treatment H slope is +.04919 [-.00164,.09519] on 199 seedlings. The normalized slope remains positive in every single-mother omission (.02221–.04798); however all within-stratum genetic intervals include zero, and conditioning on measured markers and field status can select individuals. The mother-only slope is not a substitute for the more specific within-treatment estimand. The normalized H model includes 35 mother-treatment strata, 27 with joint variation in H and survival. Equal seedling weighting, not equal-family weighting; maternal cluster resampling includes all strata of a sampled mother. These are descriptive percentile intervals, not a design-exact test or reproduction of the original GLMM.
+
+For normalized arms the mean heterozygous-locus counts (number genotyped with H) are open 3.655 (58), mammals 3.260 (50), birds+insects 4.140 (43), insects 3.627 (51), pollen supplement 3.787 (47). Mothers differ across some arms. Paired mammals-minus-open H mean difference is only -.08265 loci (7 shared mothers, 5 negative and 2 positive); birds+insects-minus-insects is +.78333 but only two shared mothers. The original mammals vs flying-pollinator contrast is not a replicated within-mother contrast. Do not infer causal mediation from marginal differences multiplied by slopes. The manuscript's positive heterozygosity GLMM result and these conditional estimates are different estimands. The added analysis provides modest directionally consistent evidence but not a resolved individual causal link.
+
+**Decision:** differentiate selfing and biparental inbreeding, retain original B. menziesii and Sophora source boundaries, no new H1 effect. No true selfing fraction estimated from B. catoglypta markers; no comparison of offspring genotype for the non-germinated seeds. No cross-species meta-analysis or extrapolation to lifetime fitness.
