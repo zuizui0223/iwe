@@ -1,0 +1,32 @@
+name: Barbot 2026 mating transfer source replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/probe_barbot2026_sources.py'
+      - 'scripts/analyze_barbot2026_mating_transfer.py'
+      - 'tests/test_barbot2026_mating_transfer.py'
+      - '.github/workflows/barbot2026-mating-transfer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy scipy pytest
+      - run: python -m pytest tests/test_barbot2026_mating_transfer.py -q
+      - run: python scripts/probe_barbot2026_sources.py --out outputs/barbot_source_inventory.json
+      - name: Run source-validated analysis if present
+        run: |
+          if test -f scripts/analyze_barbot2026_mating_transfer.py; then
+            python scripts/analyze_barbot2026_mating_transfer.py --out outputs/barbot_mating_transfer.json
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: barbot2026-source-receipts
+          path: outputs/barbot*.json
+          if-no-files-found: error
