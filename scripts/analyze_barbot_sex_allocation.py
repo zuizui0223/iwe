@@ -112,7 +112,7 @@ def make_data(ind,pat,obs):
                         if (v:=number(src[r["id"]][col])) is not None]
                 reproduction_audit[key+"_"+role]={"n_source_values":len(errors),
                         "max_abs_diff":max(errors,default=None),
-                        "n_abs_diff_gt_1e-6":sum(e>1e-6 for e in errors)}
+                        "n_abs_diff_gt_1e-6":int(sum(e>1e-6 for e in errors))}
         for name in list(views):
             np.fill_diagonal(views[name],0)
         if any(v.sum()<=0 for v in views.values()):
@@ -297,12 +297,18 @@ def run(root=None):
             "fixed modeling choices and same target rows; held-session or prefix internal validation, not causal mechanism",
             "only one eligible high-dose geometry session; no density by geometry inference"]}
 
+def json_scalar(x):
+    if isinstance(x,np.generic):
+        return x.item()
+    raise TypeError(f"unsupported output type {type(x).__name__}")
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--source-dir",type=Path);p.add_argument("--out",type=Path,required=True)
     a=p.parse_args();z=run(a.source_dir);a.out.parent.mkdir(parents=True,exist_ok=True)
-    a.out.write_text(json.dumps(z,indent=2,allow_nan=False)+"\n")
+    a.out.write_text(json.dumps(z,indent=2,allow_nan=False,default=json_scalar)+"\n")
     # Emit compact summaries; full fold details are in the artifact.
     print(json.dumps({**{k:v for k,v in z.items() if k not in ("sex_matched_cv","pair_to_male_margin","session_details")},
         "session_audit":{s:{k:r[k] for k in ("unknown","author_replay")} for s,r in z["session_details"].items()},
         "sex_matched_cv":{k:{a:b for a,b in v.items() if a!="folds"} for k,v in z["sex_matched_cv"].items()},
-        "pair_to_male_margin":{k:{a:b for a,b in v.items() if a!="folds"} for k,v in z["pair_to_male_margin"].items()}},allow_nan=False))
+        "pair_to_male_margin":{k:{a:b for a,b in v.items() if a!="folds"} for k,v in z["pair_to_male_margin"].items()}},allow_nan=False,default=json_scalar))

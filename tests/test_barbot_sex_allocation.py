@@ -32,3 +32,9 @@ def test_train_only_model_probabilities():
     p=model(session(4))
     assert p.sum()==pytest.approx(1)
     assert p[1]>p[0]
+
+def test_numpy_scalar_output():
+    import json
+    assert json.loads(json.dumps({"n":np.int64(2),"x":np.float64(.3),"b":np.bool_(True)},default=m.json_scalar,allow_nan=False))=={"n":2,"x":.3,"b":True}
+    with pytest.raises(TypeError):
+        m.json_scalar(np.array([1,2]))
