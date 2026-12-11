@@ -112,6 +112,36 @@ def pair_summary(cells,a,b,ids,draws=20000):
             "high_isolation":{"n":int(high.sum()),"difference":float(d[high].mean()) if high.any() else None},
             "pairs":[{"plant":q,"isolation":float(i[j]),"cp_a":float(x[j]),"cp_b":float(y[j])} for j,q in enumerate(p)]}
 
+def source_cutoff_sensitivity(cells,draws=20000):
+    """Complete triplets only. Source R script splits isolation20 at 1000.
+    Common isolation association vs differences between access windows.
+    Outcome-aware added diagnostic, not a preregistered interaction test.
+    """
+    ids=sorted(p for p in {k[0] for k in cells} if all((p,a) in cells for a in ARMS))
+    if len(ids)<2:return {"status":"insufficient_triplets"}
+    iso=np.array([cells[p,"c"]["iso"] for p in ids])
+    cp=np.array([[cells[p,a]["cp"] for a in ARMS] for p in ids])
+    x=(iso-iso.mean())/iso.std() if iso.std()>0 else np.zeros(len(iso))
+    variables={a:cp[:,j] for j,a in enumerate(ARMS)}
+    variables["mean_cp_three_access"]=cp.mean(1)
+    for a,b in CONTRASTS:
+        variables[f"{a}_minus_{b}"]=variables[a]-variables[b]
+    rng=np.random.default_rng(20261211)
+    boot=rng.integers(len(ids),size=(draws,len(ids)))
+    high=iso>1000
+    result={}
+    for k,y in variables.items():
+        b=[slope(x[j],y[j]) for j in boot]
+        result[k]={"slope_per_common_isolation_sd":slope(x,y),
+                   "mother_bootstrap_interval":interval(b),
+                   "mean_low":float(y[~high].mean()) if (~high).any() else None,
+                   "mean_high":float(y[high].mean()) if high.any() else None,
+                   "high_minus_low":float(y[high].mean()-y[~high].mean()) if high.any() and (~high).any() else None}
+    return {"status":"estimated","n_mothers":len(ids),"source_cutoff_isolation20_m":1000,
+            "n_low":int((~high).sum()),"n_high":int(high.sum()),
+            "common_isolation_sd":float(iso.std()),"results":result,
+            "scope":"same 3-access mothers; author cutoff from source R; isolation observed, not randomized; subgroup sizes small"}
+
 def arm_summary(cells):
     out={}
     for a in ARMS:
@@ -152,6 +182,7 @@ def run(root=None):
             "source_analysis_lines":[[i+1,l[:300]] for i,l in enumerate(script) if any(x in l for x in ("correlatedPaternity","isolation20","flowersVisited","abundance"))][:35],
             "paternity_audit":audit,"arm_descriptive":arm_summary(cells),
             "same_mother_pairs":pairs,"complete_three_access_mothers":len(triplets),"same_mother_triplets":common,
+            "source_cutoff_complete_triplets":source_cutoff_sensitivity(cells),
             "bouts_by_visitor":descriptive(bouts,("visitor",),"flowersVisited"),
             "bouts_by_period_visitor":descriptive(bouts,("time","visitor"),"flowersVisited"),
             "visitation_by_period_source":abundance,

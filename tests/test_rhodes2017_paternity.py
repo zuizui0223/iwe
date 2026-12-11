@@ -34,3 +34,13 @@ def test_descriptive_missing_not_zero():
 
 def test_legacy_cr_csv():
     assert m.read(b"plantID,treatment,correlatedPaternity\r1,de,0.2\r")[0]["correlatedPaternity"]=="0.2"
+
+def test_complete_triplets_and_author_threshold():
+    r=[row("a",a,v,"1000") for a,v in zip(m.ARMS,(".1",".2",".3"))]
+    r += [row("b",a,v,"1001") for a,v in zip(m.ARMS,(".2",".3",".4"))]
+    r += [row("c","ne",".9","1500")]
+    cells,_=m.paternity(r)
+    z=m.source_cutoff_sensitivity(cells,draws=30)
+    assert z["n_mothers"]==2 and z["n_low"]==1 and z["n_high"]==1
+    assert z["results"]["mean_cp_three_access"]["high_minus_low"]==pytest.approx(.1)
+    assert z["results"]["ne_minus_de"]["high_minus_low"]==pytest.approx(0)

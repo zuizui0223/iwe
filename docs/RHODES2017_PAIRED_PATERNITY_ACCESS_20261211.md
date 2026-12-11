@@ -7,3 +7,24 @@ Use original MD5-pinned source tables (seven CSVs and author R script). C=open, 
 Foraging-bout flowers visited, observation-period bouts per flower and assigned seed dispersal distances are separate descriptions, not joined to maternal fruits. No individual pollinator paths or same-mother total seed yield in this archive. Do not use the genotyped offspring roster as seed production. No claim of whole-seed reproductive success, directional path prediction, measured functional mediation, or strict H1 admission. All source tables and model directions retained. Further independent study needed for stage conversion and long-term fitness.
 
 Related boundary and next dataset: Waananen et al. 2025, [New Phytologist](https://doi.org/10.1111/nph.70240), 16-year offspring follow-up of the 2005 Echinacea cohort ([DRUM record](https://hdl.handle.net/11299/271643)), linked to Ison et al. 2014 parentage and flowering data. This is a distinct research programme, but those Echinacea publications share the parental cohort and must not count as independent replications. No Echinacea raw-data acquisition or numerical analysis claimed in this PR.
+
+
+## Verified initial source replay
+Initial run 48710653274 reached verified MD5 retrieval of all eight files and passed five tests but failed parsing a CR-only CSV. Fixed universal-newline parsing without modifying source bytes; [corrected replay 48710856642](https://github.com/zuizui0223/iwe/actions/runs/48710856642) and CI 48710856614 succeeded at f2d79d7ee961be73f7cf9e12c34214df2ed59baa, six unit tests; [receipt artifact 16485611716](https://github.com/zuizui0223/iwe/actions/runs/48710856642/artifacts/16485611716).
+
+60 fruit-level CP estimates, 23 maternal plants; no missing, repeated mother/access cells, or CP outside [0,1]. Unmatched arm means (mother counts): C .36167 (21), DE .38915 (20), NE .60974 (19).
+
+| Matched contrast (CP first minus second) | Mothers | CP first | CP second | Difference | Descriptive mother bootstrap 95% interval |
+|---|---:|---:|---:|---:|---:|
+| Day access (NE) vs night access (DE) | 16 | .54400 | .37863 | +.16537 | [-.07863,.40463] |
+| Open (C) vs night access (DE) | 18 | .34978 | .39489 | -.04511 | [-.20950,.12372] |
+| Open (C) vs day access (NE) | 17 | .30294 | .63682 | -.33388 | [-.53983,-.10482] |
+| NE vs DE, complete triplets | 14 | .56750 | .38450 | +.18300 | [-.09229,.45322] |
+| C vs DE, complete triplets | 14 | .27507 | .38450 | -.10943 | [-.24907,.01214] |
+| C vs NE, complete triplets | 14 | .27507 | .56750 | -.29243 | [-.53272,-.02750] |
+
+CP lower means greater estimated paternal diversity. The open/day contrast persists on identical mothers in all three treatments. On the 14 complete triplets its leave-one-mother range is [-.38185,-.24877]. Geometric ratio of reciprocal positive CP (not distinct observed sires), open/day 1.78394, night/day 1/.69591=1.437. The night/day difference is directionally consistent with the published result but not resolved in the paired bootstrap. No claim of proven open/night equivalence, additive effect of daytime pollinators, or exclusive taxa effects. Fruits sampled after treatment, and genetic-estimation uncertainty not propagated.
+
+175 recorded bouts, hawkmoth 124 with mean 1.9435 flowers vs solitary bee 51 with mean 1.4510 flowers. Evening: 120 moth bouts, mean 1.9583; 13 bee bouts, mean 1.0769. Morning: 4 moth bouts, mean 1.5; 38 bee bouts, mean 1.5789. Observational time-window confounding and unequal group sizes; no same-mother linkage. In the 29 observation-period estimates per guild, mean bouts/flower 1.4113 moth and .5413 bee; morning 0.07639 moth and 1.11442 bee, evening 2.35364 moth and .13679 bee. These are descriptive rates, not matched visit sequences or evidence of equal abundance. Pollen dispersal file contains 406 high-confidence assignments, median distance open 18.9025 m (149), night access 23.2965 m (128), day access 10.8242 m (129); means 143.828/269.268/240.887 m with long tails. No maternal keys, no independent-seed test or equality claim. Original study reports no significant difference in dispersal or abundance, not proof of equality. The behavioral differences are consistent with a functional-group hypothesis but do not identify the mechanism.
+
+All access contrasts against isolation in the matched pairs have bootstrap intervals spanning zero; for NE-DE the difference slope per observed isolation SD is -.10658 [-.39066,.22249]. The source R script uses a fixed isolation20 threshold >1000 m (sum of distances to 20 neighbors). Add an explicit complete-triplet sensitivity using that original threshold and common isolation scaling rather than relying on arm-specific standardized slopes or an analyst-selected median split. This is a follow-up to observed results, not a confirmatory preregistration. Do not interpret isolation as manipulated.
