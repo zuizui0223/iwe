@@ -1,0 +1,26 @@
+name: Barbot matched sex allocation replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/analyze_barbot_sex_allocation.py'
+      - 'tests/test_barbot_sex_allocation.py'
+      - '.github/workflows/barbot-sex-allocation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy scipy pytest
+      - run: python -m pytest tests/test_barbot_sex_allocation.py -q
+      - run: python scripts/analyze_barbot_sex_allocation.py --out outputs/barbot_sex_allocation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: barbot-sex-allocation
+          path: outputs/barbot_sex_allocation.json
+          if-no-files-found: error
