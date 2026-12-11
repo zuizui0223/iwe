@@ -32,3 +32,10 @@ def test_common_panel_includes_zeros_and_excludes_missing_not_zero():
        for i in range(5) for j in range(3)]
     a=m.evaluate(r,{"quantity":("a",),"topology":("a","b")})
     assert a["n_plants"]==10 and a["n_zero_outcome"]==5
+
+def test_leave_one_session_not_individual():
+    a=[{"session":str(i),"dose":dose,"x":v}
+       for i,(dose,v) in enumerate([(1,1),(1,3),(4,5),(4,7)])]
+    q=m.leave_one_dose_session(a,["x"])["x"]
+    assert q["full_difference"]==4
+    assert q["leave_one_range"]==[3,5]

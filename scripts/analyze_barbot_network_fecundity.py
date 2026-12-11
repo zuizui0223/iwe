@@ -80,6 +80,7 @@ def build(ind,pat,obs):
             z=src[r["id"]]
             seed=number(z["nbGr_SR_sum"])
             fruit=number(z["nb_frt"])
+            if fruit is None: flags["fruit_missing"]+=1
             if seed is None:
                 flags["seed_missing"]+=1
                 if fruit==0:
@@ -122,6 +123,17 @@ def build(ind,pat,obs):
         raise ValueError("rarefaction sample target not supported by every session")
     return out,net,dict(flags)
 
+def leave_one_dose_session(net,metrics):
+    g=[r for r in net if r["dose"] in (1,4)]
+    def diff(rows,k):
+        return mean(r[k] for r in rows if r["dose"]==4)-mean(r[k] for r in rows if r["dose"]==1)
+    result={}
+    for k in metrics:
+        omitted={r["session"]:diff([q for q in g if q is not r],k) for r in g}
+        result[k]={"full_difference":diff(g,k),"leave_one_range":[min(omitted.values()),max(omitted.values())],
+                   "leave_one":omitted}
+    return result
+
 def dose_summary(net,draws=20000):
     metrics=("visits_mean","author_in_degree_mean","author_out_degree_mean",
              "seed_mean","fruit_mean","rare_edges","rare_mothers","rare_fathers","observed_edges","n_outcross")
@@ -145,6 +157,7 @@ def dose_summary(net,draws=20000):
                       "descriptive_interval":np.quantile(boot,[.025,.975]).tolist(),
                       "shared_prefix_differences":blocks}
     return {"by_dose":means,"contrasts":contrasts,
+            "leave_one_session":leave_one_dose_session(net,metrics),
             "scope":"session means; rarefaction standardizes total sampled outcross offspring, not distribution across mothers; bootstrap descriptive and two shared prefix blocks not independent confirmation"}
 
 BASE=("dose","flowers","visits","distinct")
@@ -194,6 +207,11 @@ def evaluate(rows,models,target="seed",held="session",penalty=1.):
         differences=np.array([losses["quantity"][s]-losses[name][s] for s in sessions])
         comparisons[name]={"rmse_reduction_pct":100*(1-v/b),
                            "sessions_lower_mse":int((differences>0).sum()),"n_sessions":len(sessions)}
+    # Direct comparison on the same rows: does topology add to contact volume?
+    if "plus_directed_volume" in means and "plus_directed_topology" in means:
+        a,b="plus_directed_volume","plus_directed_topology"
+        comparisons["topology_over_volume"]={"rmse_reduction_pct":100*(1-means[b]["equal_session_rmse"]/means[a]["equal_session_rmse"]),
+            "sessions_lower_mse":sum(losses[b][p]<losses[a][p] for p in sessions),"n_sessions":len(sessions)}
     return {"status":"estimated","target":target,"held":held,"n_plants":len(selected),
             "n_sessions":len(sessions),"n_zero_outcome":sum(r[target]==0 for r in selected),
             "sessions_by_dose":dict(Counter(str(next(r["dose"] for r in selected if r["session"]==s)) for s in sessions)),
