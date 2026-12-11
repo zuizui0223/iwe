@@ -1,0 +1,26 @@
+name: Rhodes 2017 independent paternity source replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/analyze_rhodes2017_paternity.py'
+      - 'tests/test_rhodes2017_paternity.py'
+      - '.github/workflows/rhodes2017-paternity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy pytest
+      - run: python -m pytest tests/test_rhodes2017_paternity.py -q
+      - run: python scripts/analyze_rhodes2017_paternity.py --out outputs/rhodes2017_paternity.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rhodes2017-paternity
+          path: outputs/rhodes2017_paternity.json
+          if-no-files-found: error
