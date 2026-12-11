@@ -32,7 +32,7 @@ def source(name,root=None):
     return raw
 
 def read(raw):
-    reader=csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
+    reader=csv.DictReader(io.StringIO(raw.decode("utf-8-sig"),newline=""))
     rows=[{k.strip():v.strip() for k,v in r.items()} for r in reader]
     if not rows:raise ValueError("empty table")
     return rows
@@ -138,6 +138,7 @@ def descriptive(rows,by,metric):
 def run(root=None):
     raw={k:source(k,root) for k in FILES}
     tables={k:read(v) for k,v in raw.items() if k.endswith(".csv")}
+    print("SOURCE_SCHEMAS "+json.dumps({k:{"columns":list(v[0]),"rows":len(v),"first_rows":v[:2]} for k,v in tables.items()}))
     cells,audit=paternity(tables["multiplePaternity.csv"])
     ids={k[0] for k in cells}
     triplets={p for p in ids if all((p,a) in cells for a in ARMS)}

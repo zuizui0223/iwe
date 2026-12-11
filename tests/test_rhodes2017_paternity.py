@@ -31,3 +31,6 @@ def test_maternal_isolation_must_be_constant():
 def test_descriptive_missing_not_zero():
     d=m.descriptive([{"visitor":"Moth","x":"NA"},{"visitor":"moth","x":"4"}],("visitor",),"x")
     assert d["moth"]["rows"]==2 and d["moth"]["mean"]==4
+
+def test_legacy_cr_csv():
+    assert m.read(b"plantID,treatment,correlatedPaternity\r1,de,0.2\r")[0]["correlatedPaternity"]=="0.2"
