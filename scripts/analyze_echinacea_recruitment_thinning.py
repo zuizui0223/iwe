@@ -28,7 +28,8 @@ def integer(x):
     if v is None or v<0 or v!=int(v):raise ValueError(("nonnegative integer required",x))
     return int(v)
 
-def construct(mating,demography):
+def construct(mating,demography,site_rule="prefix",hold_reappearance=True):
+    if site_rule not in ("prefix","source_label"):raise ValueError("unknown site rule")
     ix={r["focalCd"]:r for r in mating}
     if len(ix)!=len(mating):raise ValueError("duplicate focal-circle predictors")
     dg=groups(demography,lambda r:r["focalCd"])
@@ -63,6 +64,8 @@ def construct(mating,demography):
         cohort=2000+int(parts[1])
         flags["cohort_minus_predictor_year_"+str(cohort-year)]+=1
         if prefix!=parts[0]:flags["site_label_differs_from_prefix"]+=1
+        # Author R code extracts site from focalCd, not from the predictor field.
+        if site_rule=="prefix":prefix=parts[0]
         observed=groups(dg.get(p,[]),lambda x:x["slingCd"])
         reason=[]
         if len(observed)!=n:reason.append("initial_count_vs_ID_roster")
@@ -82,7 +85,7 @@ def construct(mating,demography):
             path=[1]+[a[age] for age in range(9)]
             if any(b>aa for aa,b in zip(path,path[1:])):
                 flags["reappearing_seedlings_0_to_8"]+=1
-                reason.append("nonmonotone_author_state")
+                if hold_reappearance:reason.append("nonmonotone_author_state")
             trajectories.append(path)
         if reason:
             for k in set(reason):flags["held_"+k]+=1
@@ -218,18 +221,25 @@ def age_statistics(rows,feature="mp",transform="log",draws=10000,seed=20261213):
 def run():
     m=table("mating24");d=table("demography24")
     if len(m)!=1278 or len(d)!=11321:raise ValueError("source roster drift")
-    rows,audit,held=construct(m,d)
+    rows,audit,held=construct(m,d,site_rule="prefix")
+    label_rows,label_audit,_=construct(m,d,site_rule="source_label")
+    full_rows,full_audit,_=construct(m,d,site_rule="prefix",hold_reappearance=False)
     if len(rows)<1000 or len({r["site"] for r in rows})<10:raise ValueError(("insufficient complete roster",audit))
     primary=age_statistics(rows)
     alt=age_statistics(rows,"mp2","log",draws=5000,seed=20261214)
     raw=age_statistics(rows,"mp","raw",draws=5000,seed=20261215)
+    label=age_statistics(label_rows,draws=5000,seed=20261216)
+    full=age_statistics(full_rows,draws=5000,seed=20261217)
     return {"article_doi":"10.1086/730112","data_doi":"10.13020/b74k-7f48",
          "source_md5":{k:FILES[k][1] for k in ("mating24","demography24","code24","readme24")},
          "audit":audit,"held_circle_details_without_identifiers":held,
          "primary":primary,"normally_flowering_mates_sensitivity":alt,"raw_mating_potential_sensitivity":raw,
+         "source_site_label_sensitivity":{"audit":label_audit,"analysis":label},
+         "all_observed_states_sensitivity":{"audit":full_audit,"analysis":full},
          "new_strict_h1_effects":0,
          "limits":["initial spring detections near focal plants, not genetically verified progeny; no seed-production denominator",
-                   "complete-circle analysis holds missing or inconsistent histories rather than assuming death; source author adjudicated newLD",
+                   "primary complete-circle analysis holds missing or nonmonotone histories rather than assuming death; source author adjudicated newLD; alternate panel retains two reappearing recorded histories without correcting them or interpreting them as absorbing-state survival",
+                   "primary site ID derived from focalCd as in author R code; literal predictor site labels differ on 55 rows and are a sensitivity",
                    "site/cohort fixed effects and search radius/head covariates do not identify a causal effect",
                    "permutation of complete trajectories tests conditional exchangeability, not a measured mortality mechanism; seedling null breaks within-circle dependence, circle null has restricted support",
                    "relative count slope is not a log risk ratio; absolute slope naturally shrinks when counts fall",

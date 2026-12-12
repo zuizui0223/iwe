@@ -37,3 +37,13 @@ def test_covariate_residual_and_null_expectation():
     assert z["seedling_history_null"]["8"]["expected_beta"]==pytest.approx(z["ages"]["8"]["beta_count_per_sd"])
     assert z["seedling_history_null"]["8"]["two_sided_randomization_p"] is None
     assert z["circle_history_null"]["8"]["max_age_adjusted_p"] is None
+
+def test_original_site_rule_and_recorded_state_sensitivity():
+    r=circle();r["site"]="other"
+    a,flags,_=m.construct([r],history([0,1]+[0]*7),hold_reappearance=False)
+    assert a[0]["site"]=="s"
+    assert flags["site_label_differs_from_prefix"]==1
+    assert flags["reappearing_seedlings_0_to_8"]==1
+    assert a[0]["histories"][0,1:3].tolist()==[0,1]
+    a,_,_=m.construct([r],history([1]*9),site_rule="source_label")
+    assert a[0]["site"]=="other"
