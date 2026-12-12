@@ -39,7 +39,7 @@ def make_rows(f,p,author_fix=True):
         if dt is None or not math.isclose(day(v["start.dam"])-day(v["start.sire"]),dt,abs_tol=1e-8):
             raise ValueError("signed date not reconciled with parental start dates")
         if dist<0:raise ValueError("negative source distance")
-        ld=[];heads=[];fl=[]
+        ld=[];heads=[];fl=[];reappeared=False
         for y in YEARS:
             a=numeric(r["ld"+str(y)])
             b=numeric(r["hdCt"+str(y)]) if "hdCt"+str(y) in r else 0
@@ -53,7 +53,9 @@ def make_rows(f,p,author_fix=True):
             if a not in (0,1) or c not in (0,1) or b<0 or b!=int(b):
                 raise ValueError("invalid annual state")
             if a==0 and (b>0 or c>0):flags["dead_with_flowering_or_heads"]+=1
-            if ld and ld[-1]==0 and a==1:flags["recorded_reappearance"]+=1
+            if ld and ld[-1]==0 and a==1:
+                flags["recorded_reappearance"]+=1
+                reappeared=True
             if bool(b)!=bool(c):flags["flowering_flag_head_discrepancy"]+=1
             ld.append(int(a));heads.append(int(b));fl.append(int(c))
         if len(ld)!=len(YEARS):continue
@@ -61,7 +63,7 @@ def make_rows(f,p,author_fix=True):
         z={"dam":v["cgPlaId.dam"],"sire":v["cgPlaId.sire"],"dam_pop":v["popCd.dam"],
            "sire_pop":v["popCd.sire"],"distance":dist,"signed":dt/10,
            "abs":abs(dt)/10,"row":numeric(r["row"]),"pos":numeric(r["pos"]),
-           "fruit":v["ach_pos"],"dam_start":day(v["start.dam"]),
+           "fruit":v["ach_pos"],"dam_start":day(v["start.dam"]),"reappeared":reappeared,
            "heads":sum(heads),"ever_heads":int(sum(heads)>0),"ever_fl":int(sum(fl)>0),
            "alive_final":ld[-1],"heads_positive":sum(heads) if sum(heads)>0 else None}
         for cutoff in (2012,2017,2022):
@@ -208,16 +210,23 @@ def run():
     rows,flags=make_rows(f,p)
     if len(rows)!=436 or len(f)!=3961 or len(p)!=438 or len({r["dam"] for r in rows})!=33:
         raise ValueError("source roster drift")
-    if flags.get("dead_with_flowering_or_heads",0) or flags.get("recorded_reappearance",0):
-        raise ValueError(("source annual state inconsistency",flags))
+    # A recorded 0->1 is not overwritten. These are endpoint/cumulative-head
+    # models, not an absorbing-state transition model. Hold the row in sensitivity.
+    if flags.get("dead_with_flowering_or_heads",0):
+        raise ValueError(("source same-year state inconsistency",flags))
     if max(r["heads"] for r in rows)!=32:raise ValueError("source cumulative head maximum drift")
     drop,dropflags=make_rows(f,p,author_fix=False)
+    no_reappearance=[r for r in drop if not r["reappeared"]]
     cv={f"{k}_{held}":crossval(rows,k,held) for k in TARGETS for held in ("dam","sire","dam_pop")}
     fixed={f"{k}_{model}":within_dam(rows,k,model) for k in ("heads","ever_heads","alive_final","heads_positive") for model in ("absolute","signed","both")}
     sensitivity={f"{k}_dam":crossval(drop,k,"dam") for k in ("heads","ever_heads","alive_final")}
+    both_held={f"{k}_dam":crossval(no_reappearance,k,"dam") for k in ("heads","ever_heads","alive_final")}
+    both_held_within={f"{k}_signed":within_dam(no_reappearance,k,"signed",draws=500) for k in ("heads","ever_heads","alive_final")}
     return {"source_doi":"10.1111/nph.70240","source_md5":{k:v[1] for k,v in FILES.items()},
             "source_flags":flags,"observed":describe(rows),"exclude_author_corrected_row":describe(drop),
             "family_held_prediction":cv,"within_dam_models":fixed,"drop_corrected_row_cv":sensitivity,
+            "exclude_correction_and_reappearance":describe(no_reappearance),
+            "exclude_both_cv":both_held,"exclude_both_within":both_held_within,
             "new_strict_h1_effects":0,
             "scope":["Not an Aster refit; observed zero-inclusive heads and endpoint-specific diagnostics, not lifetime seed fitness.",
                      "Selected planted and paternity-assigned offspring only; common-garden parental source-population distances, not actual pollen travel.",
