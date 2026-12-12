@@ -4,6 +4,8 @@ on:
     paths:
       - 'scripts/probe_echinacea_longitudinal.py'
       - 'tests/test_echinacea_longitudinal.py'
+      - 'scripts/audit_echinacea_longitudinal_codes.py'
+      - 'scripts/analyze_echinacea_longitudinal.py'
       - '.github/workflows/echinacea-longitudinal.yml'
   workflow_dispatch:
 permissions:
@@ -20,8 +22,15 @@ jobs:
       - run: pip install pytest
       - run: python -m pytest tests/test_echinacea_longitudinal.py -q
       - run: python scripts/probe_echinacea_longitudinal.py --out outputs/echinacea_source_gate.json
+      - run: python scripts/audit_echinacea_longitudinal_codes.py --out outputs/echinacea_codes.json
+      - name: Run source-defined analysis when present
+        run: |
+          if test -f scripts/analyze_echinacea_longitudinal.py; then
+            pip install numpy scipy
+            python scripts/analyze_echinacea_longitudinal.py --out outputs/echinacea_analysis.json
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: echinacea-source-gate
-          path: outputs/echinacea_source_gate.json
+          path: outputs/echinacea*.json
           if-no-files-found: error
