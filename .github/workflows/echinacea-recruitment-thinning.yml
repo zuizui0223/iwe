@@ -1,0 +1,27 @@
+name: Echinacea recruitment thinning source replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/analyze_echinacea_recruitment_thinning.py'
+      - 'tests/test_echinacea_recruitment_thinning.py'
+      - '.github/workflows/echinacea-recruitment-thinning.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy pytest
+      - run: python -m pytest tests/test_echinacea_recruitment_thinning.py -q
+      - run: python scripts/analyze_echinacea_recruitment_thinning.py --out outputs/echinacea_recruitment_thinning.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: echinacea-recruitment-thinning
+          path: outputs/echinacea_recruitment_thinning.json
+          if-no-files-found: error
