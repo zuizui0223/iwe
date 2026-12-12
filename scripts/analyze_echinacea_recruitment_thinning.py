@@ -180,7 +180,7 @@ def age_statistics(rows,feature="mp",transform="log",draws=10000,seed=20261213):
         zz=np.zeros_like(z);actual=np.zeros(len(obs))
         zz[:,live]=(z[:,live]-expected[live])/sd[live]
         actual[live]=(obs[live]-expected[live])/sd[live]
-        maxz=np.max(abs(zz[:,live]),axis=1)
+        maxz=np.max(abs(zz[:,live]),axis=1) if live.any() else np.zeros(draws)
         out={}
         for j,age in enumerate(AGES):
             out[str(age)]={"expected_beta":float(expected[j]),

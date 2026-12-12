@@ -35,3 +35,5 @@ def test_covariate_residual_and_null_expectation():
     z=m.age_statistics(rows,draws=20)
     assert z["ages"]["spring"]["beta_count_per_sd"]==pytest.approx(z["ages"]["8"]["beta_count_per_sd"])
     assert z["seedling_history_null"]["8"]["expected_beta"]==pytest.approx(z["ages"]["8"]["beta_count_per_sd"])
+    assert z["seedling_history_null"]["8"]["two_sided_randomization_p"] is None
+    assert z["circle_history_null"]["8"]["max_age_adjusted_p"] is None
