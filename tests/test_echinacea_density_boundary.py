@@ -27,3 +27,11 @@ def test_logistic_count_denominator():
 def test_schema_without_row_values():
     z=p.schema(b"id,distance\nabc,12.345\n","a.csv")
     assert z["rows"]==1 and "12.345" not in str(z)
+
+def test_constant_area_absorbed_not_zero_effect():
+    x=np.array([[0,1],[1,1],[0,2],[1,2]],float)
+    y=np.array([[.1],[.2],[.7],[.8]])
+    a=m.within_model(x,y,np.ones(4),{("a",1):[0,1],("b",1):[2,3]},[0,1],False,20)
+    assert a["estimate"][0][0]==pytest.approx(.1)
+    assert a["estimate"][1] is None
+    assert a["absorbed_columns"]==[1]

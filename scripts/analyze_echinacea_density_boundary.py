@@ -51,16 +51,28 @@ def within_model(x,y,n,groups,cols,weighted,draws=4000):
     b=fit_stats(x,y,n,groups,cols,weighted)
     sites=sorted(b)
     xx=np.stack([b[k][0] for k in sites]);xy=np.stack([b[k][1] for k in sites])
+    full=xx.sum(0)
+    # Covariates constant within every stratum are absorbed by fixed effects.
+    # Preserve requested coefficients explicitly as null for those columns.
+    active=np.flatnonzero(np.diag(full)>1e-10)
+    dropped=[cols[i] for i in range(len(cols)) if i not in active]
+    if not len(active):raise ValueError(("no within-stratum predictor variation",cols))
+    xx=xx[:,active][:,:,active];xy=xy[:,active]
     est=solve(xx.sum(0),xy.sum(0))
-    if est is None:raise ValueError("rank-deficient primary model")
+    if est is None:raise ValueError(("rank-deficient nonconstant predictors",[cols[i] for i in active],full.tolist()))
     rng=np.random.default_rng(20261213);boot=[]
     for c in rng.multinomial(len(sites),np.full(len(sites),1/len(sites)),size=draws):
         z=solve(np.einsum("i,ijk->jk",c,xx),np.einsum("i,ijk->jk",c,xy))
         if z is not None:boot.append(z)
     loo=[solve(xx.sum(0)-xx[i],xy.sum(0)-xy[i]) for i in range(len(sites))]
     loo=[z for z in loo if z is not None]
-    return {"estimate":est.tolist(),"interval":np.quantile(boot,[.025,.975],axis=0).transpose(1,2,0).tolist(),
-            "leave_site_range":np.stack([np.min(loo,axis=0),np.max(loo,axis=0)],axis=-1).tolist(),
+    def pad(v):
+        out=[None]*len(cols)
+        for j,k in enumerate(active):out[int(k)]=v[j].tolist()
+        return out
+    return {"estimate":pad(est),"interval":pad(np.quantile(boot,[.025,.975],axis=0).transpose(1,2,0)) if boot else None,
+            "leave_site_range":pad(np.stack([np.min(loo,axis=0),np.max(loo,axis=0)],axis=-1)) if loo else None,
+            "requested_columns":cols,"absorbed_columns":dropped,
             "estimable_draws":len(boot),"draws":draws}
 
 def conditional(rows,mp_key="mp",draws=4000):
@@ -157,5 +169,5 @@ if __name__=="__main__":
     compact={}
     for key in ("primary","normal_flowering_mates","literal_site_label"):
         z=r[key]
-        compact[key]={**{k:v for k,v in z.items() if k!="models"},"models":{w:{m:{k:v[k] for k in ("estimate","interval","leave_site_range","estimable_draws")} for m,v in g.items()} for w,g in z["models"].items()}}
+        compact[key]={**{k:v for k,v in z.items() if k!="models"},"models":{w:{m:{k:v[k] for k in ("estimate","interval","leave_site_range","estimable_draws","requested_columns","absorbed_columns")} for m,v in g.items()} for w,g in z["models"].items()}}
     print(json.dumps({"article_doi":r["article_doi"],"audit":r["audit"],**compact,"held_site_accounting":r["held_site_accounting"]},allow_nan=False))

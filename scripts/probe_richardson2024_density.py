@@ -47,7 +47,7 @@ def run():
     for f in meta.get("files",[]):
         r={"name":f["name"],"id":f["id"],"size":f["size"],"md5":f.get("computed_md5") or f.get("supplied_md5")}
         try:
-            b=fetch(f["downloadUrl"])
+            b=fetch(f.get("downloadUrl") or f["download_url"])
             if len(b)!=r["size"] or not r["md5"] or hashlib.md5(b).hexdigest()!=r["md5"]:raise ValueError("source hash/size mismatch")
             r.update(status="verified_bytes",sha256=hashlib.sha256(b).hexdigest(),**inspect(b,r["name"]))
         except Exception as e:r.update(status="held",error=str(e)[:300])
