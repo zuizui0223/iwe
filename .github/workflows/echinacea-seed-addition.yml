@@ -1,0 +1,27 @@
+name: Echinacea experimental seed addition source gate
+on:
+  pull_request:
+    paths:
+      - 'scripts/probe_beck2026_seed_addition.py'
+      - 'tests/test_beck2026_seed_addition.py'
+      - '.github/workflows/echinacea-seed-addition.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pytest
+      - run: python -m pytest tests/test_beck2026_seed_addition.py -q
+      - run: python scripts/probe_beck2026_seed_addition.py --out outputs/beck2026_seed_addition_inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beck2026-seed-addition-inventory
+          path: outputs/beck2026_seed_addition_inventory.json
+          if-no-files-found: error
