@@ -35,3 +35,15 @@ def test_constant_area_absorbed_not_zero_effect():
     assert a["estimate"][0][0]==pytest.approx(.1)
     assert a["estimate"][1] is None
     assert a["absorbed_columns"]==[1]
+
+def test_companion_join_requires_all_observed_states():
+    from analyze_echinacea_distance_join import join
+    p="s-07-1"
+    mating=[{"focalCd":p,"year":"2006","site":"s","hdCt.n":"1","slingCt":"1","radius":"50","matingPotential1":"1","matingPotential2":"1"}]
+    dem=[{"focalCd":p,"slingCd":"id","slingYr":"2007","year":str(2007+i),"newLD":"1"} for i in range(9)]
+    companion=[{**r,"distMat1":"12","lwd":"0"} for r in dem]
+    a,b,z=join(mating,dem,companion)
+    assert len(a)==len(b)==1 and z["primary_matched_seedlings"]==1
+    companion[1]["newLD"]="0"
+    a,b,z=join(mating,dem,companion)
+    assert not a and not b and z["held_disagreeing_state"]==1
