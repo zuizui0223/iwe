@@ -1,0 +1,31 @@
+name: Echinacea density boundary source replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/analyze_echinacea_density_boundary.py'
+      - 'scripts/probe_richardson2024_density.py'
+      - 'scripts/analyze_echinacea_distance_join.py'
+      - 'tests/test_echinacea_density_boundary.py'
+      - '.github/workflows/echinacea-density-boundary.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy scipy pytest
+      - run: python -m pytest tests/test_echinacea_density_boundary.py -q
+      - run: python scripts/probe_richardson2024_density.py --out outputs/richardson_density_inventory.json
+      - run: python scripts/analyze_echinacea_density_boundary.py --out outputs/echinacea_density_boundary.json
+      - run: python scripts/analyze_echinacea_distance_join.py --out outputs/echinacea_distance_density_join.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: echinacea-density-boundary
+          path: outputs/*density*.json
+          if-no-files-found: error
