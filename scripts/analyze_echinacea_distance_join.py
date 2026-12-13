@@ -106,7 +106,7 @@ def panel(rows,draws=3000):
     }
     return {"n_seedlings":len(rows),"n_circles":len({r["circle"] for r in rows}),
             "n_source_labels":len({r["site"] for r in rows}),
-            "n_within_circle_distance_informative":sum(len(ids)>1 and np.ptp(z[ids])>0 for ids in circle.values()),
+            "n_within_circle_distance_informative":int(sum(len(ids)>1 and np.ptp(z[ids])>0 for ids in circle.values())),
             "distance_source_range":[float(dist.min()),float(dist.max())],
             "distance_source_quantiles":np.quantile(dist,[.1,.5,.9]).tolist(),
             "distance_scale":"standardized within-panel rank of source distMat1",
