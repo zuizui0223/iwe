@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/probe_beck2026_seed_addition.py'
       - 'tests/test_beck2026_seed_addition.py'
+      - 'scripts/audit_beck2026_recruitment.py'
       - '.github/workflows/echinacea-seed-addition.yml'
   workflow_dispatch:
 permissions:
@@ -20,8 +21,9 @@ jobs:
       - run: pip install pytest
       - run: python -m pytest tests/test_beck2026_seed_addition.py -q
       - run: python scripts/probe_beck2026_seed_addition.py --out outputs/beck2026_seed_addition_inventory.json
+      - run: python scripts/audit_beck2026_recruitment.py --out outputs/beck2026_seed_addition_audit.json
       - uses: actions/upload-artifact@v4
         with:
           name: beck2026-seed-addition-inventory
-          path: outputs/beck2026_seed_addition_inventory.json
+          path: outputs/beck2026_seed_addition_*.json
           if-no-files-found: error

@@ -1,6 +1,9 @@
 import hashlib,json
 import pytest
-from scripts.probe_beck2026_seed_addition import API,DOI,inventory,describe
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+from probe_beck2026_seed_addition import API,DOI,inventory,describe
 
 def mock(b,expected=None):
     f={"id":1,"name":"data.csv","size":len(b),"computed_md5":expected or hashlib.md5(b).hexdigest(),"downloadUrl":"https://example.org/file"}
@@ -23,3 +26,15 @@ def test_checksum_fail_closed():
 
 def test_row_width_audit():
     assert describe("x.csv",b"a,b\n1,2\n3\n")["row_widths"]=={"2":1,"1":1}
+
+from audit_beck2026_recruitment import nonneg,key
+
+def test_count_rejects_fraction_and_missing():
+    with pytest.raises(ValueError):nonneg("1.5")
+    with pytest.raises(ValueError):nonneg("")
+    assert nonneg("2.0")==2
+
+def test_exact_key_includes_year_and_segment():
+    a={"site":"x","year":"2023","transect":"1","segment":"2"}
+    assert key(a)!=key({**a,"year":"2024"})
+    assert key(a)!=key({**a,"segment":"3"})
